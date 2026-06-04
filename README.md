@@ -35,3 +35,7 @@ docker compose up --build -d      # integration test needs the stack running
 go test -tags=integration ./...
 docker compose down -v
 ```
+
+## Notes
+
+I used Claude Code as an assistant to help translate my ideas into Go, a language I'm still learning. I directed the design decisions throughout and scrutinized the choices along the way.
