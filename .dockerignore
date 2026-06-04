@@ -1,0 +1,13 @@
+.git
+.gitignore
+*.md
+*.pdf
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+.idea
+.vscode
