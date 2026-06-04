@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Whalebone case-study task. A small Go microservice exposing two JSON endpoints backed by Postgres:
 
-- `POST /save` — persist a user (`name`, `email`, `date_of_birth`). `external_id` is **server-generated** and rejected with `400` if supplied in the body.
+- `POST /save` — persist a user (`external_id`, `name`, `email`, `date_of_birth`). `external_id` is **client-supplied**: a missing or nil UUID is rejected with `400`, and a malformed one is rejected by JSON binding.
 - `GET /:id` — fetch a stored user by `external_id`.
 
 Module path: `whalebone-case-study/api-server`. Go toolchain pinned to `1.26.4`.
@@ -104,7 +104,7 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 
 ## Architectural decisions
 
-- **Server-generated `external_id`.** Spec shows `external_id` in the POST body; we deliberately diverge. The server always generates a fresh UUID. If the request carries a non-nil `external_id`, the controller returns `400`. Two identical POSTs therefore produce two distinct records.
+- **Client-supplied `external_id`.** Per the spec, `external_id` comes in the POST body and is the UUID the record is stored under. A nil/missing value returns `400`; a malformed string is caught by JSON binding. Because it is also the primary key, re-POSTing the same UUID collides on insert (currently surfaces as `500`).
 - **UUID is the primary key.** No internal numeric PK. Postgres handles UUID PKs natively; for this entity-count and workload there's no reason to add a second identifier column.
 - **Request / response DTOs are split from the model.** `SaveRequest` carries Gin `binding` tags; `Response` carries the spec's exact JSON shape; the GORM model (`User`) carries only `gorm` tags. No tag stacking on a single struct.
 - **`DateOfBirth` is `*time.Time` in `SaveRequest`** so `binding:"required"` catches missing/zero values. On `User` and `Response` it's a value `time.Time`.

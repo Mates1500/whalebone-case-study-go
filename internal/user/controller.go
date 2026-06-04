@@ -23,13 +23,13 @@ func (controller *Controller) Save(ginCtx *gin.Context) {
 		ginCtx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	if req.ExternalID != uuid.Nil {
-		ginCtx.JSON(http.StatusBadRequest, gin.H{"error": "external_id is server-generated and must not be provided"})
+	if req.ExternalID == uuid.Nil {
+		ginCtx.JSON(http.StatusBadRequest, gin.H{"error": "external_id is required and must be a valid uuid"})
 		return
 	}
 
 	usr := &User{
-		ExternalID:  uuid.New(),
+		ExternalID:  req.ExternalID,
 		Name:        req.Name,
 		Email:       req.Email,
 		DateOfBirth: *req.DateOfBirth,
