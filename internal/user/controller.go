@@ -1,6 +1,7 @@
 package user
 
 import (
+	"context"
 	"errors"
 	"net/http"
 
@@ -9,12 +10,22 @@ import (
 	"gorm.io/gorm"
 )
 
-type Controller struct {
-	repo *Repository
+type repository interface {
+	Create(ctx context.Context, usr *User) error
+	GetByExternalID(ctx context.Context, id uuid.UUID) (*User, error)
 }
 
-func NewController(repo *Repository) *Controller {
+type Controller struct {
+	repo repository
+}
+
+func NewController(repo repository) *Controller {
 	return &Controller{repo: repo}
+}
+
+func (controller *Controller) RegisterRoutes(router *gin.Engine) {
+	router.POST("/save", controller.Save)
+	router.GET("/:id", controller.Get)
 }
 
 func (controller *Controller) Save(ginCtx *gin.Context) {

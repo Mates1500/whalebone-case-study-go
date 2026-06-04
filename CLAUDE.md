@@ -6,12 +6,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Whalebone case-study task. A small Go microservice exposing two JSON endpoints backed by Postgres:
 
-- `POST /save` — persist a user (`external_id`, `name`, `email`, `date_of_birth`). `external_id` is **client-supplied**: a missing or nil UUID is rejected with `400`, and a malformed one is rejected by JSON binding.
-- `GET /:id` — fetch a stored user by `external_id`.
+- `POST /save` - persist a user (`external_id`, `name`, `email`, `date_of_birth`). `external_id` is **client-supplied**: a missing or nil UUID is rejected with `400`, and a malformed one is rejected by JSON binding.
+- `GET /:id` - fetch a stored user by `external_id`.
 
 Module path: `whalebone-case-study/api-server`. Go toolchain pinned to `1.26.4`.
 
-Outstanding spec item: the bonus integration test (program-as-a-whole, real env, real DB, HTTP client) is **not yet implemented**.
+The bonus integration test (program-as-a-whole, real env, real DB, HTTP client) is implemented in `integration_test.go`: it drives the running compose stack over HTTP rather than orchestrating its own containers.
 
 ## Layout
 
@@ -20,10 +20,12 @@ Outstanding spec item: the bonus integration test (program-as-a-whole, real env,
   main.go              wire-up: load config, open DB, register routes
   config.go            env parsing (DATABASE_URL, HTTP_ADDR)
   db.go                GORM open + retry loop + AutoMigrate
+  integration_test.go  full-stack test over HTTP (build tag `integration`)
   internal/user/
     user.go            User model (UUID is the primary key)
     repository.go      Repository + NewRepository
-    controller.go      Controller + NewController + Save/Get
+    controller.go      repository interface + Controller + NewController + RegisterRoutes + Save/Get
+    controller_test.go unit tests against an in-memory fake repo (httptest)
     dto.go             SaveRequest, Response
   Dockerfile           multi-stage: golang:1.26-alpine → alpine:3.20
   docker-compose.yml   postgres:16-alpine + api, healthcheck-gated
@@ -42,6 +44,9 @@ docker compose down -v         # stop and wipe the Postgres volume
 go build ./...                 # compile check (no run)
 go run .                       # run on host; requires Postgres + env vars set externally
 go mod tidy
+
+go test ./...                  # unit tests (in-memory fake repo; no Docker)
+go test -tags=integration ./...  # full-stack test; needs the compose stack already up
 ```
 
 ## Code style
@@ -108,8 +113,11 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 - **UUID is the primary key.** No internal numeric PK. Postgres handles UUID PKs natively; for this entity-count and workload there's no reason to add a second identifier column.
 - **Request / response DTOs are split from the model.** `SaveRequest` carries Gin `binding` tags; `Response` carries the spec's exact JSON shape; the GORM model (`User`) carries only `gorm` tags. No tag stacking on a single struct.
 - **`DateOfBirth` is `*time.Time` in `SaveRequest`** so `binding:"required"` catches missing/zero values. On `User` and `Response` it's a value `time.Time`.
-- **Config is fully env-driven.** `DATABASE_URL` is required (no default — fail fast). `HTTP_ADDR` defaults to `:8080`. `.env` → compose → container env → `LoadConfig`.
+- **Config is fully env-driven.** `DATABASE_URL` is required (no default - fail fast). `HTTP_ADDR` defaults to `:8080`. `.env` → compose → container env → `LoadConfig`.
 - **DB connection retries on startup** (`db.go`, 10×1s) to bridge the gap between compose's `service_healthy` and Postgres actually accepting the first query.
 - **`AutoMigrate` runs at startup.** No separate migration tool. Acceptable for a one-entity MVP; revisit if the schema grows.
-- **Constructors (`NewRepository`, `NewController`) exist specifically because `internal/user` is a separate package** with private fields. They are not boilerplate to be removed — the package boundary makes them load-bearing.
+- **Constructors (`NewRepository`, `NewController`) exist specifically because `internal/user` is a separate package** with private fields. They are not boilerplate to be removed - the package boundary makes them load-bearing.
 - **Error wrapping uses the Go idiom**: `fmt.Errorf("verb-phrase: %w", err)`. No `"failed to ..."` prefixes; the chain composition reads cleaner at the log site.
+- **Routes live on `Controller.RegisterRoutes`, not inline in `main`.** It is the single source of truth for the endpoint table, called by both `main` and the controller test, so adding an endpoint touches one place.
+- **`Controller` depends on a `repository` interface, not `*Repository`.** The unexported, consumer-side interface (declared in `controller.go`) exists solely so unit tests can supply an in-memory fake; the real `*Repository` satisfies it implicitly.
+- **Integration test reuses the compose stack instead of testcontainers.** `integration_test.go` (build tag `integration`) hits the already-running `api` container over HTTP - no extra Go dependency, and it exercises the real built image. It skips (not fails) if the stack isn't reachable.

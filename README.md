@@ -4,7 +4,8 @@ Small Go HTTP service that persists users in Postgres, runnable end-to-end via D
 
 ## Prerequisites
 
-- Docker (with Compose v2)
+- Docker (with Compose v2) - to build and run the service
+- Go - to run the tests on the host
 
 ## Setup
 
@@ -23,5 +24,14 @@ docker compose up --build
 Stop and wipe the Postgres volume:
 
 ```bash
+docker compose down -v
+```
+
+## Test
+
+```powershell
+go test ./...                     # unit tests, no Docker
+docker compose up --build -d      # integration test needs the stack running
+go test -tags=integration ./...
 docker compose down -v
 ```

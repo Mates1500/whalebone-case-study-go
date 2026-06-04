@@ -19,11 +19,10 @@ func main() {
 		log.Fatal(err)
 	}
 
-	users := user.NewController(user.NewRepository(db))
+	controller := user.NewController(user.NewRepository(db))
 
 	router := gin.Default()
-	router.POST("/save", users.Save)
-	router.GET("/:id", users.Get)
+	controller.RegisterRoutes(router)
 
 	if err := router.Run(cfg.HTTPAddr); err != nil {
 		log.Fatal(err)
