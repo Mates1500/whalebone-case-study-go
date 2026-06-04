@@ -17,44 +17,44 @@ func NewController(repo *Repository) *Controller {
 	return &Controller{repo: repo}
 }
 
-func (c *Controller) Save(gc *gin.Context) {
+func (controller *Controller) Save(ginCtx *gin.Context) {
 	var req SaveRequest
-	if err := gc.ShouldBindJSON(&req); err != nil {
-		gc.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+	if err := ginCtx.ShouldBindJSON(&req); err != nil {
+		ginCtx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 	if req.ExternalID != uuid.Nil {
-		gc.JSON(http.StatusBadRequest, gin.H{"error": "external_id is server-generated and must not be provided"})
+		ginCtx.JSON(http.StatusBadRequest, gin.H{"error": "external_id is server-generated and must not be provided"})
 		return
 	}
 
-	u := &User{
+	usr := &User{
 		ExternalID:  uuid.New(),
 		Name:        req.Name,
 		Email:       req.Email,
 		DateOfBirth: *req.DateOfBirth,
 	}
-	if err := c.repo.Create(gc.Request.Context(), u); err != nil {
-		gc.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+	if err := controller.repo.Create(ginCtx.Request.Context(), usr); err != nil {
+		ginCtx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	gc.JSON(http.StatusCreated, newResponse(u))
+	ginCtx.JSON(http.StatusCreated, newResponse(usr))
 }
 
-func (c *Controller) Get(gc *gin.Context) {
-	id, err := uuid.Parse(gc.Param("id"))
+func (controller *Controller) Get(ginCtx *gin.Context) {
+	id, err := uuid.Parse(ginCtx.Param("id"))
 	if err != nil {
-		gc.JSON(http.StatusBadRequest, gin.H{"error": "id must be a valid uuid"})
+		ginCtx.JSON(http.StatusBadRequest, gin.H{"error": "id must be a valid uuid"})
 		return
 	}
-	u, err := c.repo.GetByExternalID(gc.Request.Context(), id)
+	usr, err := controller.repo.GetByExternalID(ginCtx.Request.Context(), id)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			gc.JSON(http.StatusNotFound, gin.H{"error": "user not found"})
+			ginCtx.JSON(http.StatusNotFound, gin.H{"error": "user not found"})
 			return
 		}
-		gc.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		ginCtx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	gc.JSON(http.StatusOK, newResponse(u))
+	ginCtx.JSON(http.StatusOK, newResponse(usr))
 }

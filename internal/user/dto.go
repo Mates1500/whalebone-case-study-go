@@ -20,11 +20,11 @@ type Response struct {
 	DateOfBirth time.Time `json:"date_of_birth"`
 }
 
-func newResponse(u *User) Response {
+func newResponse(usr *User) Response {
 	return Response{
-		ExternalID:  u.ExternalID,
-		Name:        u.Name,
-		Email:       u.Email,
-		DateOfBirth: u.DateOfBirth,
+		ExternalID:  usr.ExternalID,
+		Name:        usr.Name,
+		Email:       usr.Email,
+		DateOfBirth: usr.DateOfBirth,
 	}
 }

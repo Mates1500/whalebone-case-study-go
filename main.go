@@ -21,11 +21,11 @@ func main() {
 
 	users := user.NewController(user.NewRepository(db))
 
-	r := gin.Default()
-	r.POST("/save", users.Save)
-	r.GET("/:id", users.Get)
+	router := gin.Default()
+	router.POST("/save", users.Save)
+	router.GET("/:id", users.Get)
 
-	if err := r.Run(cfg.HTTPAddr); err != nil {
+	if err := router.Run(cfg.HTTPAddr); err != nil {
 		log.Fatal(err)
 	}
 }

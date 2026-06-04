@@ -15,14 +15,14 @@ func NewRepository(db *gorm.DB) *Repository {
 	return &Repository{db: db}
 }
 
-func (r *Repository) Create(ctx context.Context, u *User) error {
-	return r.db.WithContext(ctx).Create(u).Error
+func (repo *Repository) Create(ctx context.Context, usr *User) error {
+	return repo.db.WithContext(ctx).Create(usr).Error
 }
 
-func (r *Repository) GetByExternalID(ctx context.Context, id uuid.UUID) (*User, error) {
-	var u User
-	if err := r.db.WithContext(ctx).Where("external_id = ?", id).First(&u).Error; err != nil {
+func (repo *Repository) GetByExternalID(ctx context.Context, id uuid.UUID) (*User, error) {
+	var usr User
+	if err := repo.db.WithContext(ctx).Where("external_id = ?", id).First(&usr).Error; err != nil {
 		return nil, err
 	}
-	return &u, nil
+	return &usr, nil
 }
